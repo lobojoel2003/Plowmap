@@ -2,7 +2,8 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    # Dependabot branches are tested through their pull requests.
+    branches-ignore: ['dependabot/**']
   pull_request:
   workflow_dispatch:
 

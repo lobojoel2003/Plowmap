@@ -36,8 +36,8 @@ with gloves on, voice prompts, and everything keeps working when the cell networ
 - Android 8.0 (API 26) or newer. Google Play Services are not needed; location comes from the
   platform `LocationManager` (GPS, with the network provider as a fallback).
 - A Plowmap web server (see the repository root) reachable from the tablet.
-- To build: JDK 17. The Gradle wrapper downloads Gradle 8.11.1; the Android Gradle Plugin needs
-  the Android SDK with platform 35 (`ANDROID_HOME` or `sdk.dir` in `local.properties`).
+- To build: JDK 17. The Gradle wrapper downloads Gradle 9.9.4; the Android Gradle Plugin (9.5)
+  needs the Android SDK with platform 37 (`ANDROID_HOME` or `sdk.dir` in `local.properties`).
 
 ## Build
 

@@ -1,8 +1,5 @@
-import org.jetbrains.kotlin.gradle.dsl.JvmTarget
-
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
 }
@@ -38,7 +35,9 @@ val hasReleaseKeystore: Boolean =
 
 android {
     namespace = "app.plowmap.driver"
-    compileSdk = 35
+    // AGP 9 compiles Kotlin itself (no kotlin-android plugin); its JVM target follows
+    // compileOptions below. compileSdk 37 is required by Compose 1.13 and OkHttp 5.
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "app.plowmap.driver"
@@ -102,11 +101,6 @@ android {
     }
 }
 
-kotlin {
-    compilerOptions {
-        jvmTarget.set(JvmTarget.JVM_17)
-    }
-}
 
 dependencies {
     implementation(project(":core"))

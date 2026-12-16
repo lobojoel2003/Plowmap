@@ -7,6 +7,13 @@ app, the Android app and the container images; CI adds a build number to every b
 
 ## [Unreleased]
 
+### Changed
+
+- Android build: Gradle 9.9.4, Android Gradle Plugin 9.5.3 with its built-in Kotlin
+  support, compileSdk 37, Kotlin 2.5.0, Compose BOM 2026.12.00, OkHttp 5.5.1,
+  kotlinx.coroutines 1.11.0 and kotlinx.serialization 1.13.0.
+- CI also runs on pushes to working branches, not only `main`.
+
 ## [1.0.0] - 2026-12-16
 
 The first release: plan balanced plow routes, follow them in the truck, and show residents
