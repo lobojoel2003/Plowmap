@@ -63,6 +63,24 @@
 	});
 	const units = $derived(data.settings.units);
 
+	function truckLine(
+		t: { ts: string; plow_down: boolean; speed_mps: number | null },
+		stale: boolean
+	) {
+		const parts = [`${stale ? 'last seen' : 'updated'} ${timeAgo(t.ts, now)}`];
+		if (!stale) {
+			parts.push(t.plow_down ? 'plowing' : 'blade up');
+			if (t.speed_mps) {
+				parts.push(
+					units === 'metric'
+						? `${Math.round(t.speed_mps * 3.6)} km/h`
+						: `${Math.round(t.speed_mps * 2.237)} mph`
+				);
+			}
+		}
+		return parts.join(' · ');
+	}
+
 	const colorExpr: ExpressionSpecification = [
 		'case',
 		['!', ['get', 'maintained']],
@@ -239,16 +257,7 @@
 							<span class="tdot" class:on={t.properties.plow_down && !stale} class:stale></span>
 							<div>
 								<strong>{t.properties.name}</strong>
-								<span class="muted small">
-									{stale ? 'last seen' : 'updated'}
-									{timeAgo(t.properties.ts, now)}
-									{#if !stale}· {t.properties.plow_down
-											? 'plowing'
-											: 'blade up'}{#if t.properties.speed_mps}
-											· {units === 'metric'
-												? `${Math.round(t.properties.speed_mps * 3.6)} km/h`
-												: `${Math.round(t.properties.speed_mps * 2.237)} mph`}{/if}{/if}
-								</span>
+								<span class="muted small">{truckLine(t.properties, stale)}</span>
 							</div>
 						</li>
 					{/each}

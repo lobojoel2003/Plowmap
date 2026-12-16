@@ -157,7 +157,7 @@ async function simulate() {
 	const { trucks } = await expectOk(request('/api/driver/trucks'), 'truck list');
 	if (!trucks.length) fail('No trucks with a PIN. Run "seed" first.');
 	const now = Date.now();
-	const progress = [1, 0.85, 0.7, 0.55, 0.45, 0.35];
+	const progress = [0.8, 0.65, 0.5, 0.4, 0.35, 0.3];
 	let plowed = 0;
 	for (const [i, truck] of trucks.entries()) {
 		const pin = DEMO_PINS[i % DEMO_PINS.length];

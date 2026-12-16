@@ -1,0 +1,26 @@
+name: Bug report
+description: Something in Plowmap does not work as it should
+labels: [bug]
+body:
+  - type: dropdown
+    id: part
+    attributes:
+      label: Which part?
+      options: [Planner (web), Public map, Driver app (Android), Driver view (web), Route solver, Deployment]
+    validations: { required: true }
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: "1. Load the demo town\n2. ..."
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: Shown in the planner header, the driver sign-in screen, or `/health`.
+      placeholder: v1.0.0 (build 42)

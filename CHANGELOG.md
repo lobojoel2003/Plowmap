@@ -1,0 +1,56 @@
+# Changelog
+
+All notable changes to Plowmap are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
+[Semantic Versioning](https://semver.org/). One version number covers the solver, the web
+app, the Android app and the container images; CI adds a build number to every build.
+
+## [Unreleased]
+
+## [1.0.0] - 2026-12-16
+
+The first release: plan balanced plow routes, follow them in the truck, and show residents
+which streets are plowed.
+
+### Route solver (`plowmap-solver`, Apache-2.0)
+
+- Capacitated arc routing for plow routes: every street plowed the right number of times,
+  one pass per side on two-way streets, either direction on narrow streets.
+- Balanced routes: minimises the longest route (when the whole town is done), then total
+  truck time, under a configurable time limit.
+- Priority deadlines for hills, hospital, school and emergency routes; truck size limits
+  for cul-de-sacs and narrow lanes; one-way streets; free turnarounds at dead ends and a
+  U-turn penalty elsewhere; salt reload trips to the nearest shed; shift limits.
+- Street locks (keep a street on a truck) and route locks (keep a route exactly), so the
+  public works director stays in control.
+- OR-Tools model plus a large neighbourhood search with local search polishing.
+- Turn-by-turn plow directions ("Turn left onto Elm St and plow 0.4 mi", "Turn around at
+  the end of Fox Run", "Refill salt at North Yard").
+- OpenStreetMap import with osmnx, with priorities suggested from road class and nearby
+  hospitals, schools and fire stations.
+- Maple Falls, a procedurally generated demo town (no data licence needed).
+- FastAPI service, command line tool and GeoJSON export.
+
+### Web app (AGPL-3.0)
+
+- Planner: import streets, mark priorities, tags, one-way streets, cul-de-sacs and truck
+  limits; manage trucks, depots and salt sheds on the map.
+- Solve plans, compare route durations, drag streets between routes, lock streets and
+  routes, re-optimise around the locks and publish to drivers.
+- Storm dashboard with coverage by priority and live trucks.
+- Public map of plowed streets ("plowed 40 minutes ago"), street search, mobile layout.
+- Driver API with per-truck PIN sign-in and GPS map matching that marks streets plowed
+  when the blade has been down along 70 % of them.
+- Browser driver view with a demo drive mode.
+- PostGIS schema with automatic migrations; Docker images and docker-compose.
+
+### Android driver app (AGPL-3.0)
+
+- Turn-by-turn route following on a MapLibre map, built for tablets and night storms.
+- Heading-aware progress tracking for routes that drive a street in both directions.
+- Voice prompts, blade up/down control, off-route warning.
+- Background GPS in a foreground service with an offline upload queue.
+- Cached route and streets, optional offline basemap download.
+
+[Unreleased]: https://github.com/lobojoel2003/Plowmap/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/lobojoel2003/Plowmap/releases/tag/v1.0.0

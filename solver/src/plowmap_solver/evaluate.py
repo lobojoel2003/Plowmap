@@ -29,6 +29,7 @@ class RouteEval:
     travel_s: float = 0.0
     late_s: float = 0.0  # unweighted
     late_cost: float = 0.0  # weighted by priority
+    order_cost: float = 0.0  # small pull of priority streets towards the start
     salt_kg: float = 0.0
     refills: int = 0
     over_shift_s: float = 0.0
@@ -44,7 +45,10 @@ class RouteEval:
 
     def penalty(self) -> float:
         return (
-            self.late_cost + W_OVER_SHIFT * self.over_shift_s + W_INCOMPATIBLE * self.incompatible
+            self.late_cost
+            + self.order_cost
+            + W_OVER_SHIFT * self.over_shift_s
+            + W_INCOMPATIBLE * self.incompatible
         )
 
 
@@ -107,6 +111,7 @@ def evaluate_route(inst: Instance, truck: int, arcs: Sequence[int]) -> RouteEval
     late = np.maximum(0.0, completion - inst.prio_target_s[prio])
     late = np.where(np.isfinite(late), late, 0.0)
     late_cost = float((late * inst.prio_weight[prio]).sum())
+    order_cost = float((completion * inst.prio_early[prio]).sum())
     incompatible = int((inst.arc_max_rank[a] < inst.truck_rank[truck]).sum())
     service_total = float(service.sum())
 
@@ -116,6 +121,7 @@ def evaluate_route(inst: Instance, truck: int, arcs: Sequence[int]) -> RouteEval
         travel_s=duration - service_total,
         late_s=float(late.sum()),
         late_cost=late_cost,
+        order_cost=order_cost,
         salt_kg=total_salt,
         refills=len(refill_at),
         over_shift_s=max(0.0, duration - float(inst.truck_shift_s[truck])),

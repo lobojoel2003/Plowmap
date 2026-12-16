@@ -1,0 +1,29 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+    groups:
+      actions: { patterns: ['*'] }
+
+  - package-ecosystem: pip
+    directory: /solver
+    schedule: { interval: weekly }
+    groups:
+      python: { patterns: ['*'], update-types: [minor, patch] }
+
+  - package-ecosystem: npm
+    directory: /web
+    schedule: { interval: weekly }
+    groups:
+      web: { patterns: ['*'], update-types: [minor, patch] }
+
+  - package-ecosystem: gradle
+    directory: /android
+    schedule: { interval: weekly }
+    groups:
+      android: { patterns: ['*'], update-types: [minor, patch] }
+
+  - package-ecosystem: docker
+    directories: [/solver, /web]
+    schedule: { interval: weekly }

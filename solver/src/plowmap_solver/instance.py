@@ -137,6 +137,7 @@ class Instance:
     # --- solver settings -------------------------------------------------------------------
     prio_target_s: FloatArray  # indexed by priority 0..3 (0 unused)
     prio_weight: FloatArray
+    prio_early: FloatArray
     uturn_penalty_s: float
     refill_s: float
 
@@ -540,10 +541,12 @@ def build_instance(problem: Problem) -> Instance:
 
     targets = np.full(4, INF, dtype=np.float64)
     weights = np.zeros(4, dtype=np.float64)
+    early = np.zeros(4, dtype=np.float64)
     for p in (1, 2, 3):
         if p in opts.priority_targets_min:
             targets[p] = float(opts.priority_targets_min[p]) * 60.0
         weights[p] = float(opts.priority_weights.get(p, 0.0))
+        early[p] = float(opts.priority_early_weights.get(p, 0.0))
 
     return Instance(
         problem=problem,
@@ -593,6 +596,7 @@ def build_instance(problem: Problem) -> Instance:
         shed_names=[s.name or s.id for s in problem.salt_sheds],
         prio_target_s=targets,
         prio_weight=weights,
+        prio_early=early,
         uturn_penalty_s=opts.uturn_penalty_s,
         refill_s=opts.refill_min * 60.0,
         fixed_routes=fixed_routes,

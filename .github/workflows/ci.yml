@@ -1,0 +1,220 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  BUILD_NUMBER: ${{ github.run_number }}
+  GIT_SHA: ${{ github.sha }}
+  FORCE_COLOR: '1'
+
+jobs:
+  versions:
+    name: Version consistency
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: python scripts/version.py check
+
+  solver:
+    name: Solver (Python ${{ matrix.python }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ['3.11', '3.12', '3.13']
+    defaults:
+      run:
+        working-directory: solver
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+          cache-dependency-path: solver/pyproject.toml
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+      - name: Lint
+        run: |
+          ruff check src tests
+          ruff format --check src tests
+      - name: Type check
+        run: mypy
+      - name: Test
+        run: pytest --cov --cov-report=term --cov-report=xml
+      - name: Build wheel and sdist
+        if: matrix.python == '3.12'
+        run: |
+          pip install build
+          python -m build
+      - uses: actions/upload-artifact@v4
+        if: matrix.python == '3.12'
+        with:
+          name: solver-dist
+          path: |
+            solver/dist/
+            solver/coverage.xml
+
+  web:
+    name: Web (lint, types, unit tests, build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Type check
+        run: npm run check
+      - name: Unit tests
+        run: npm test
+      - name: Build
+        run: npm run build
+
+  integration:
+    name: Integration (PostGIS + solver + web)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_USER: plowmap
+          POSTGRES_PASSWORD: plowmap
+          POSTGRES_DB: plowmap_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U plowmap -d plowmap_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 30
+    env:
+      TEST_DATABASE_URL: postgres://plowmap:plowmap@localhost:5432/plowmap_test
+      DATABASE_URL: postgres://plowmap:plowmap@localhost:5432/plowmap_test
+      SOLVER_URL: http://localhost:8000
+      ADMIN_PASSWORD: ci-only-password
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: solver/pyproject.toml
+      - name: Start the solver service
+        run: |
+          pip install "./solver[server]"
+          nohup plowmap-solver serve --port 8000 > solver.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://localhost:8000/health && exit 0; sleep 1; done
+          cat solver.log; exit 1
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Install web dependencies
+        working-directory: web
+        run: npm ci
+      - name: Integration tests
+        working-directory: web
+        run: npm run test:integration
+      - name: Start the production web server
+        working-directory: web
+        env:
+          PORT: '3000'
+          ORIGIN: http://localhost:3000
+        run: |
+          npm run build
+          nohup node build > web.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://localhost:3000/health && exit 0; sleep 1; done
+          cat web.log; exit 1
+      - name: End-to-end demo (import, plan, publish, drive)
+        working-directory: web
+        env:
+          PLOWMAP_URL: http://localhost:3000
+          DEMO_TIME_LIMIT_S: '8'
+        run: node scripts/demo.js all
+      - name: Service logs
+        if: failure()
+        run: |
+          echo "::group::solver"; cat solver.log || true; echo "::endgroup::"
+          echo "::group::web"; cat web/web.log || true; echo "::endgroup::"
+
+  android:
+    name: Android (tests, lint, APK)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Test, lint and build
+        run: ./gradlew --no-daemon --stacktrace :core:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-reports
+          path: |
+            android/app/build/reports/
+            android/core/build/reports/
+          if-no-files-found: ignore
+      - uses: actions/upload-artifact@v4
+        with:
+          name: plowmap-driver-debug-apk
+          path: android/app/build/outputs/apk/debug/*.apk
+
+  docker:
+    name: Docker image (${{ matrix.image }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [solver, web]
+    steps:
+      - uses: actions/checkout@v5
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.image }}
+          push: false
+          load: true
+          tags: plowmap-${{ matrix.image }}:ci
+          build-args: |
+            VERSION=ci
+            BUILD_NUMBER=${{ github.run_number }}
+            GIT_SHA=${{ github.sha }}
+          cache-from: type=gha,scope=${{ matrix.image }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.image }}
+      - name: Smoke test the solver image
+        if: matrix.image == 'solver'
+        run: |
+          docker run -d --name solver -p 8000:8000 plowmap-solver:ci
+          for i in $(seq 1 60); do curl -sf http://localhost:8000/health && exit 0; sleep 1; done
+          docker logs solver; exit 1

@@ -109,6 +109,11 @@ class SolveOptions(_Model):
     uturn_penalty_s: float = Field(default=45.0, ge=0)
     priority_targets_min: dict[int, float] = Field(default_factory=lambda: {1: 90.0, 2: 180.0})
     priority_weights: dict[int, float] = Field(default_factory=lambda: {1: 3.0, 2: 1.0, 3: 0.0})
+    #: Objective seconds per second a street waits, by priority. Small values put main roads,
+    #: hills and emergency routes at the front of each route even when every deadline is met.
+    priority_early_weights: dict[int, float] = Field(
+        default_factory=lambda: {1: 0.008, 2: 0.003, 3: 0.0}
+    )
     same_route_both_sides: bool = True
     units: Units = "imperial"
     seed: int = 1

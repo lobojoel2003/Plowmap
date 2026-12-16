@@ -243,6 +243,8 @@ Session cookie (`POST /admin/login` form). Used by the planner UI; documented fo
 | `POST` | `/api/admin/plans/:id/optimize` | Re-solve keeping locks (`{"mode": "resequence"}` keeps every assignment and only reorders) |
 | `POST` | `/api/admin/plans/:id/publish` | Make the plan the one drivers receive |
 | `POST` | `/api/admin/storms` | Start a storm (`{"name": "..."}`); `POST /api/admin/storms/:id/end` ends it |
+| `GET` | `/api/admin/live` | Storm dashboard feed: storm, coverage, plowed streets and every truck seen in 12 hours |
+| `GET/PATCH` | `/api/admin/settings` | Town settings (name, units, basemap, planning defaults) |
 
 ---
 
@@ -282,7 +284,10 @@ Request (`Problem`):
   "options": {
     "time_limit_s": 20, "max_shift_min": 300, "method": "auto",
     "salt_rate_kg_per_lane_km": 120, "refill_min": 8, "uturn_penalty_s": 45,
-    "priority_targets_min": { "1": 90, "2": 180 }, "same_route_both_sides": true,
+    "priority_targets_min": { "1": 90, "2": 180 },
+    "priority_weights": { "1": 3.0, "2": 1.0, "3": 0.0 },
+    "priority_early_weights": { "1": 0.008, "2": 0.003, "3": 0.0 },
+    "same_route_both_sides": true,
     "units": "imperial", "seed": 1
   }
 }
@@ -294,6 +299,9 @@ Request (`Problem`):
 * `required: false` streets are driven but never plowed (state roads, private ways).
 * `locks.streets` pins a street to a truck; the solver may still reorder it within the route.
 * `locks.routes` fixes a whole route: the solver keeps that truck's sequence exactly.
+* `priority_weights` price each second a street finishes after its priority deadline;
+  `priority_early_weights` gently pull priority streets to the front of each route even
+  when every deadline is met.
 
 Response (`Solution`):
 

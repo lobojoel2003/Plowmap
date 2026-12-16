@@ -1,0 +1,13 @@
+name: Feature request
+description: An idea that would help your town plow or communicate better
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this solve for your crews or residents?
+    validations: { required: true }
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like Plowmap to do?

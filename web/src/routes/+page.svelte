@@ -240,7 +240,14 @@
 		map?.setFilter('streets-selected', ['==', ['get', 'name'], name ?? '']);
 		if (fly && name && selected) {
 			const b = fitBoundsOf(selected.coords);
-			if (b) map?.fitBounds(b, { padding: 120, maxZoom: 16.5, duration: 700 });
+			if (b && map) {
+				const el = map.getContainer();
+				const phone = el.clientWidth <= 640;
+				const padding = phone
+					? { top: 40, left: 30, right: 30, bottom: Math.round(el.clientHeight * 0.62) + 20 }
+					: { top: 80, bottom: 80, left: 420, right: 80 };
+				map.fitBounds(b, { padding, maxZoom: 16.5, duration: 700 });
+			}
 		}
 	}
 

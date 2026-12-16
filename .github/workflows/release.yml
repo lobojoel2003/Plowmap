@@ -1,0 +1,257 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing tag to build and publish (e.g. v1.0.0)
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.event.inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  TAG: ${{ github.event.inputs.tag || github.ref_name }}
+  BUILD_NUMBER: ${{ github.run_number }}
+  GIT_SHA: ${{ github.sha }}
+
+jobs:
+  prepare:
+    name: Check version and notes
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      prerelease: ${{ steps.v.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Tag matches every version number
+        run: python scripts/version.py check --tag "$TAG"
+      - id: v
+        name: Version
+        run: |
+          version="$(cat VERSION)"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if [[ "$version" == *-* ]]; then echo "prerelease=true" >> "$GITHUB_OUTPUT"; else echo "prerelease=false" >> "$GITHUB_OUTPUT"; fi
+      - name: Release notes from CHANGELOG.md
+        run: python scripts/version.py notes > release-notes.md
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-notes
+          path: release-notes.md
+
+  solver:
+    name: Solver wheel and sdist
+    needs: prepare
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: solver
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Test
+        run: |
+          pip install -e ".[dev]"
+          pytest -q
+      - name: Build
+        run: |
+          pip install build
+          python -m build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-solver
+          path: solver/dist/*
+
+  web:
+    name: Web app bundle
+    needs: prepare
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - name: Package
+        run: |
+          name="plowmap-web-${{ needs.prepare.outputs.version }}"
+          mkdir -p "dist/$name"
+          cp -r build package.json package-lock.json "dist/$name/"
+          cp ../LICENSE "dist/$name/"
+          cat > "dist/$name/README.txt" <<'TXT'
+          Plowmap web app (Node.js 22+).
+            npm ci --omit=dev
+            DATABASE_URL=postgres://... SOLVER_URL=http://... ADMIN_PASSWORD=... ORIGIN=https://your.town node build
+          The easiest deployment is docker compose; see the project README.
+          TXT
+          tar -czf "dist/$name.tar.gz" -C dist "$name"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-web
+          path: web/dist/*.tar.gz
+
+  android:
+    name: Android APK
+    needs: prepare
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ env.TAG }}
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Release signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            {
+              echo "PLOWMAP_KEYSTORE_FILE=$RUNNER_TEMP/release.jks"
+              echo "PLOWMAP_KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"
+              echo "PLOWMAP_KEY_ALIAS=$KEY_ALIAS"
+              echo "PLOWMAP_KEY_PASSWORD=$KEY_PASSWORD"
+            } >> "$GITHUB_ENV"
+            echo "Signing with the release key."
+          else
+            echo "::notice::No ANDROID_KEYSTORE_BASE64 secret: the release APK is signed with the debug key."
+          fi
+      - name: Test and build
+        run: ./gradlew --no-daemon --stacktrace :core:test :app:testReleaseUnitTest :app:assembleRelease
+      - name: Name the APK
+        run: |
+          mkdir -p dist
+          cp app/build/outputs/apk/release/app-release.apk "dist/plowmap-driver-${{ needs.prepare.outputs.version }}.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-android
+          path: android/dist/*.apk
+
+  docker:
+    name: Container image (${{ matrix.image }})
+    needs: prepare
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [solver, web]
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ env.TAG }}
+      - id: name
+        run: echo "image=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/plowmap-${{ matrix.image }}" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ steps.name.outputs.image }}
+          tags: |
+            type=semver,pattern={{version}},value=${{ env.TAG }}
+            type=semver,pattern={{major}}.{{minor}},value=${{ env.TAG }}
+            type=raw,value=latest,enable=${{ needs.prepare.outputs.prerelease == 'false' }}
+          labels: |
+            org.opencontainers.image.version=${{ needs.prepare.outputs.version }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.image }}
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            VERSION=${{ needs.prepare.outputs.version }}
+            BUILD_NUMBER=${{ github.run_number }}
+            GIT_SHA=${{ github.sha }}
+          cache-from: type=gha,scope=release-${{ matrix.image }}
+          cache-to: type=gha,mode=max,scope=release-${{ matrix.image }}
+
+  publish:
+    name: GitHub release
+    needs: [prepare, solver, web, android, docker]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+      - name: Collect files and checksums
+        run: |
+          mkdir dist
+          find artifacts -type f \( -name '*.whl' -o -name '*.tar.gz' -o -name '*.apk' \) -exec cp {} dist/ \;
+          (cd dist && sha256sum * > SHA256SUMS.txt)
+          ls -la dist
+          owner="${GITHUB_REPOSITORY_OWNER,,}"
+          version="${{ needs.prepare.outputs.version }}"
+          {
+            cat artifacts/release-notes/release-notes.md
+            echo
+            echo "### Downloads"
+            echo
+            echo "| File | What it is |"
+            echo "| --- | --- |"
+            echo "| \`plowmap-driver-$version.apk\` | Android driver app (Android 8.0+) |"
+            echo "| \`plowmap_solver-$version-py3-none-any.whl\` | Route solver: \`pip install plowmap_solver-$version-py3-none-any.whl\` |"
+            echo "| \`plowmap-web-$version.tar.gz\` | Web app bundle for Node.js 22 |"
+            echo "| \`SHA256SUMS.txt\` | Checksums |"
+            echo
+            echo "### Container images (linux/amd64, linux/arm64)"
+            echo
+            echo '```bash'
+            echo "docker pull ghcr.io/$owner/plowmap-web:$version"
+            echo "docker pull ghcr.io/$owner/plowmap-solver:$version"
+            echo '```'
+            echo
+            echo "Build ${{ github.run_number }} · commit ${GITHUB_SHA::12}"
+          } > body.md
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.TAG }}
+          name: Plowmap ${{ needs.prepare.outputs.version }}
+          body_path: body.md
+          prerelease: ${{ needs.prepare.outputs.prerelease == 'true' }}
+          make_latest: ${{ needs.prepare.outputs.prerelease == 'false' }}
+          files: dist/*

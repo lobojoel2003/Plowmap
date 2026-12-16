@@ -190,3 +190,16 @@ def test_solution_json_round_trip(demo_solution: tuple[Problem, Solution]) -> No
     assert '"from":' in data and '"from_"' not in data
     again = Solution.model_validate_json(data)
     assert again.routes[0].legs[0].from_ == solution.routes[0].legs[0].from_
+
+
+def test_priority_streets_come_first(demo_solution: tuple[Problem, Solution]) -> None:
+    problem, solution = demo_solution
+    priority = {s.id: s.priority for s in problem.streets}
+    share: dict[int, list[float]] = {1: [], 3: []}
+    for route in solution.routes:
+        for task in route.tasks:
+            p = priority[task.street]
+            if p in share:
+                share[p].append(task.end_min / route.stats.duration_min)
+    mean = {p: sum(v) / len(v) for p, v in share.items()}
+    assert mean[1] < 0.35 < mean[3]

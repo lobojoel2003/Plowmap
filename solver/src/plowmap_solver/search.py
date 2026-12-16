@@ -149,6 +149,9 @@ class Search:
         if target < INF and inst.prio_weight[prio] > 0:
             before = float(ev.completion[pos - 1]) if pos > 0 and len(ev.completion) else 0.0
             cost += inst.prio_weight[prio] * max(0.0, before + delta - target)
+        if len(ev.completion) and inst.prio_early[prio] > 0:
+            before = float(ev.completion[pos - 1]) if pos > 0 else 0.0
+            cost += inst.prio_early[prio] * (before + delta)
         if len(ev.completion) and pos < len(ev.completion):
             # streets after the insertion point are delayed by delta
             seq = self.routes[t]
@@ -156,6 +159,7 @@ class Search:
             tail_prio = inst.arc_prio[tail]
             late_soon = ev.completion[pos:] + delta > inst.prio_target_s[tail_prio]
             cost += delta * float((inst.prio_weight[tail_prio] * late_soon).sum())
+            cost += delta * float(inst.prio_early[tail_prio].sum())
         for task in inst.group_tasks[group]:
             if not inst.truck_can_serve(t, task):
                 cost += W_INCOMPATIBLE
