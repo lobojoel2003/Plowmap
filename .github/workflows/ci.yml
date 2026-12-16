@@ -164,7 +164,7 @@ jobs:
           echo "::group::web"; cat web/web.log || true; echo "::endgroup::"
 
   android:
-    name: Android (tests, lint, APK)
+    name: Android (tests, lint, APKs)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -177,7 +177,7 @@ jobs:
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v6
       - name: Test, lint and build
-        run: ./gradlew --no-daemon --stacktrace :core:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
+        run: ./gradlew --no-daemon --stacktrace :core:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug :app:assembleRelease
       - uses: actions/upload-artifact@v7
         if: always()
         with:
