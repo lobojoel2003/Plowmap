@@ -17,7 +17,7 @@ from __future__ import annotations
 
 import os
 
-__version__ = "1.0.0"
+__version__ = "1.0.1"
 #: CI build number baked into container images and release artifacts ("0" for local builds).
 BUILD_NUMBER = os.environ.get("PLOWMAP_BUILD_NUMBER", "0")
 

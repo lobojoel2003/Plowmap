@@ -1,6 +1,6 @@
 {
 	"name": "plowmap-web",
-	"version": "1.0.0",
+	"version": "1.0.1",
 	"description": "Plowmap web app: snowplow route planner, driver API and public plowed-streets map",
 	"private": true,
 	"license": "AGPL-3.0-only",

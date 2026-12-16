@@ -7,12 +7,29 @@ app, the Android app and the container images; CI adds a build number to every b
 
 ## [Unreleased]
 
+## [1.0.1] - 2026-12-16
+
+A maintenance release: an up-to-date Android toolchain and a sturdier build and release
+pipeline. Route planning, the web app and the driver app work as in 1.0.0.
+
 ### Changed
 
 - Android build: Gradle 9.9.4, Android Gradle Plugin 9.5.3 with its built-in Kotlin
   support, compileSdk 37.1, Kotlin 2.5.0, Compose BOM 2026.12.00, OkHttp 5.5.1,
-  kotlinx.coroutines 1.11.0 and kotlinx.serialization 1.13.0.
-- CI also runs on pushes to working branches, not only `main`.
+  kotlinx.coroutines 1.11.0 and kotlinx.serialization 1.13.0. The app still targets
+  API 35, so its behaviour on devices is unchanged.
+- GitHub Actions updated to their current major versions.
+- CI also runs on pushes to working branches and builds the minified release APK, so
+  shrinker problems surface before a release.
+- Dependabot keeps container base images on supported runtimes (Node.js LTS and a Python
+  release that OR-Tools ships wheels for).
+
+### Fixed
+
+- Releases: the release workflow tags and publishes automatically when CI passes on
+  `main` with a new `VERSION`, publishes with the GitHub CLI, downloads only release
+  artifacts, and finishes a release that an earlier run left incomplete.
+- `scripts/version.py` keeps the indentation of `package-lock.json` when it bumps versions.
 
 ## [1.0.0] - 2026-12-16
 
@@ -59,5 +76,6 @@ which streets are plowed.
 - Background GPS in a foreground service with an offline upload queue.
 - Cached route and streets, optional offline basemap download.
 
-[Unreleased]: https://github.com/lobojoel2003/Plowmap/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/lobojoel2003/Plowmap/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/lobojoel2003/Plowmap/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/lobojoel2003/Plowmap/releases/tag/v1.0.0

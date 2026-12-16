@@ -63,6 +63,15 @@ def validate(version: str) -> str:
     return version
 
 
+def _indent_of(text: str) -> str | int:
+    """The indentation a JSON file already uses (npm keeps package.json's tabs)."""
+    match = re.search(r"\n([ \t]+)\S", text)
+    if not match:
+        return 2
+    unit = match.group(1)
+    return unit if unit.startswith("\t") else len(unit)
+
+
 def android_version_code(version: str) -> int:
     major, minor, patch = (int(p) for p in version.split("-")[0].split("."))
     return major * 10_000 + minor * 100 + patch
@@ -73,12 +82,12 @@ def write_version(version: str) -> None:
     VERSION_FILE.write_text(version + "\n")
     SOLVER_INIT.write_text(INIT_RE.sub(f'__version__ = "{version}"', SOLVER_INIT.read_text()))
     for path in (PACKAGE_JSON, PACKAGE_LOCK):
-        data = json.loads(path.read_text())
+        text = path.read_text()
+        data = json.loads(text)
         data["version"] = version
         if path == PACKAGE_LOCK:
             data["packages"][""]["version"] = version
-        indent = "\t" if path == PACKAGE_JSON else 2
-        path.write_text(json.dumps(data, indent=indent, ensure_ascii=False) + "\n")
+        path.write_text(json.dumps(data, indent=_indent_of(text), ensure_ascii=False) + "\n")
     GRADLE_PROPS.write_text(GRADLE_RE.sub(f"VERSION_NAME={version}", GRADLE_PROPS.read_text()))
 
 
