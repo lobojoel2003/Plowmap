@@ -309,12 +309,23 @@ jobs:
             echo
             echo "Build ${{ github.run_number }} · commit ${RELEASE_SHA::12}"
           } > body.md
-      - uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ needs.prepare.outputs.tag }}
-          target_commitish: ${{ needs.prepare.outputs.sha }}
-          name: Plowmap ${{ needs.prepare.outputs.version }}
-          body_path: body.md
-          prerelease: ${{ needs.prepare.outputs.prerelease == 'true' }}
-          make_latest: ${{ needs.prepare.outputs.prerelease == 'false' }}
-          files: dist/*
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+          PRERELEASE: ${{ needs.prepare.outputs.prerelease }}
+        run: |
+          args=(--title "Plowmap $VERSION" --notes-file body.md --verify-tag)
+          if [ "$PRERELEASE" = true ]; then args+=(--prerelease); else args+=(--latest); fi
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --clobber --repo "$GITHUB_REPOSITORY"
+            gh release edit "$TAG" --notes-file body.md --repo "$GITHUB_REPOSITORY"
+          elif ! gh release create "$TAG" dist/* "${args[@]}" --repo "$GITHUB_REPOSITORY"; then
+            echo "::group::What GitHub says about this token"
+            gh api -i -X POST "repos/$GITHUB_REPOSITORY/releases" -f tag_name="$TAG" -F draft=true 2>&1 \
+              | grep -iE '^HTTP|x-accepted-github-permissions|x-oauth|message' || true
+            echo "::endgroup::"
+            echo "::error::GitHub refused to create the release. In Settings → Actions → General, set Workflow permissions to 'Read and write permissions', then re-run this workflow."
+            exit 1
+          fi
