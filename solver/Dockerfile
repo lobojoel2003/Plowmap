@@ -1,14 +1,14 @@
 # syntax=docker/dockerfile:1.7
 # Plowmap solver service: FastAPI + OR-Tools + osmnx.
 
-FROM python:3.12-slim AS build
+FROM python:3.15-slim AS build
 WORKDIR /src
 RUN pip install --no-cache-dir build==1.*
 COPY pyproject.toml README.md LICENSE ./
 COPY src ./src
 RUN python -m build --wheel --outdir /dist
 
-FROM python:3.12-slim
+FROM python:3.15-slim
 ARG VERSION=dev
 ARG BUILD_NUMBER=0
 ARG GIT_SHA=unknown
