@@ -17,6 +17,10 @@ updates:
     schedule: { interval: weekly }
     groups:
       web: { patterns: ['*'], update-types: [minor, patch] }
+    ignore:
+      # Types follow the Node.js runtime (22 LTS), not the newest Node release.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
 
   - package-ecosystem: gradle
     directory: /android
@@ -24,6 +28,13 @@ updates:
     groups:
       android: { patterns: ['*'], update-types: [minor, patch] }
 
+  # Base images stay on the runtime the project supports (Node.js LTS, a Python release
+  # that OR-Tools ships wheels for). Runtime upgrades are deliberate, not automatic.
   - package-ecosystem: docker
     directories: [/solver, /web]
     schedule: { interval: weekly }
+    ignore:
+      - dependency-name: node
+        update-types: ['version-update:semver-major']
+      - dependency-name: python
+        update-types: ['version-update:semver-major', 'version-update:semver-minor']
