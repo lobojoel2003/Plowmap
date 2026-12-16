@@ -45,19 +45,30 @@ jobs:
         with:
           python-version: '3.12'
       - id: decide
-        name: Is there a new version to release?
+        name: Is there a version to release?
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
         run: |
           version="$(cat VERSION)"
           tag="v$version"
           sha="$(git rev-parse HEAD)"
+          if git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null; then
+            # Build the commit the tag points at (it may be older than main).
+            git fetch --force origin "refs/tags/$tag:refs/tags/$tag"
+            sha="$(git rev-parse "$tag^{commit}")"
+            echo "tag_exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "tag_exists=false" >> "$GITHUB_OUTPUT"
+          fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
           if [[ "$version" == *-* ]]; then echo "prerelease=true" >> "$GITHUB_OUTPUT"; else echo "prerelease=false" >> "$GITHUB_OUTPUT"; fi
-          if [ "${{ github.event_name }}" = push ]; then
-            echo "release=true" >> "$GITHUB_OUTPUT"
-          elif git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null; then
-            echo "::notice::$tag already exists; nothing to release."
+          # Release when this version has no GitHub release yet, so a failed run is completed
+          # by the next one.
+          if [ "$EVENT" != push ] && gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "::notice::$tag is already released; nothing to do."
             echo "release=false" >> "$GITHUB_OUTPUT"
           else
             echo "release=true" >> "$GITHUB_OUTPUT"
@@ -66,7 +77,7 @@ jobs:
         if: steps.decide.outputs.release == 'true'
         run: python scripts/version.py check --tag "${{ steps.decide.outputs.tag }}"
       - name: Create the tag
-        if: steps.decide.outputs.release == 'true' && github.event_name != 'push'
+        if: steps.decide.outputs.release == 'true' && steps.decide.outputs.tag_exists == 'false'
         run: |
           git config user.name "$(git log -1 --format=%an)"
           git config user.email "$(git log -1 --format=%ae)"
@@ -238,6 +249,8 @@ jobs:
           labels: |
             org.opencontainers.image.version=${{ needs.prepare.outputs.version }}
       - uses: docker/build-push-action@v6
+        env:
+          DOCKER_BUILD_RECORD_UPLOAD: 'false'
         with:
           context: ${{ matrix.image }}
           platforms: linux/amd64,linux/arm64
@@ -264,6 +277,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           path: artifacts
+          pattern: release-*
       - name: Collect files and checksums
         env:
           RELEASE_SHA: ${{ needs.prepare.outputs.sha }}
