@@ -37,7 +37,7 @@ with gloves on, voice prompts, and everything keeps working when the cell networ
   platform `LocationManager` (GPS, with the network provider as a fallback).
 - A Plowmap web server (see the repository root) reachable from the tablet.
 - To build: JDK 17. The Gradle wrapper downloads Gradle 9.9.4; the Android Gradle Plugin (9.5)
-  needs the Android SDK with platform 37 (`ANDROID_HOME` or `sdk.dir` in `local.properties`).
+  needs the Android SDK with platform 37.1 (`ANDROID_HOME` or `sdk.dir` in `local.properties`).
 
 ## Build
 

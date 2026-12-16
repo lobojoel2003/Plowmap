@@ -36,8 +36,13 @@ val hasReleaseKeystore: Boolean =
 android {
     namespace = "app.plowmap.driver"
     // AGP 9 compiles Kotlin itself (no kotlin-android plugin); its JVM target follows
-    // compileOptions below. compileSdk 37 is required by Compose 1.13 and OkHttp 5.
-    compileSdk = 37
+    // compileOptions below. Compose 1.13 needs API 37.1 (a minor SDK release); OkHttp 5
+    // needs 37.
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
 
     defaultConfig {
         applicationId = "app.plowmap.driver"

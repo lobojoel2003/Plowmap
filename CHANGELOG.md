@@ -10,7 +10,7 @@ app, the Android app and the container images; CI adds a build number to every b
 ### Changed
 
 - Android build: Gradle 9.9.4, Android Gradle Plugin 9.5.3 with its built-in Kotlin
-  support, compileSdk 37, Kotlin 2.5.0, Compose BOM 2026.12.00, OkHttp 5.5.1,
+  support, compileSdk 37.1, Kotlin 2.5.0, Compose BOM 2026.12.00, OkHttp 5.5.1,
   kotlinx.coroutines 1.11.0 and kotlinx.serialization 1.13.0.
 - CI also runs on pushes to working branches, not only `main`.
 
