@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Plowmap Driver</string>
+    <string name="version_label">v%1$s (build %2$s)</string>
+    <string name="version_label_with_sha">v%1$s (build %2$s) · %3$s</string>
+
+    <!-- GPS recording notification -->
+    <string name="tracking_channel_name">Route recording</string>
+    <string name="tracking_channel_description">Shown while Plowmap records the truck\'s GPS track</string>
+    <string name="tracking_notification_title">Plowmap is recording %1$s</string>
+    <string name="tracking_notification_title_generic">Plowmap is recording</string>
+    <string name="tracking_notification_text">Your track updates the town\'s plowed-streets map</string>
+
+    <!-- Sign-in -->
+    <string name="login_subtitle">Snowplow routes, turn by turn</string>
+    <string name="server_url_label">Server address</string>
+    <string name="server_url_hint">https://plowmap.mytown.gov</string>
+    <string name="action_connect">Connect</string>
+    <string name="action_load_trucks">Load trucks</string>
+    <string name="trucks_label">Your truck</string>
+    <string name="trucks_loading">Loading trucks…</string>
+    <string name="trucks_empty">No trucks on this server yet. Ask the public works office to add your truck.</string>
+    <string name="truck_size_small">Small</string>
+    <string name="truck_size_medium">Medium</string>
+    <string name="truck_size_large">Large</string>
+    <string name="pin_label">PIN</string>
+    <string name="action_sign_in">Sign in</string>
+    <string name="notice_signed_out">Signed out — log in again</string>
+
+    <!-- Errors -->
+    <string name="error_server_url">Enter the server address, for example https://plowmap.mytown.gov</string>
+    <string name="error_unreachable">Can\'t reach the server. Check the address and the connection.</string>
+    <string name="error_pick_truck">Pick your truck</string>
+    <string name="error_enter_pin">Enter your PIN</string>
+    <string name="error_wrong_pin">Wrong truck or PIN</string>
+    <string name="error_rate_limited">Too many attempts. Wait a minute and try again.</string>
+    <string name="error_server">Server error (%1$d). Try again in a moment.</string>
+    <string name="error_unexpected_response">The server sent an unexpected answer. Check the server address.</string>
+    <string name="error_no_route">No published route for this truck</string>
+    <string name="error_bad_route">The route from the server has no path to follow</string>
+
+    <!-- Route screen -->
+    <string name="route_loading">Loading the route for %1$s…</string>
+    <string name="action_retry">Try again</string>
+    <string name="action_sign_out">Sign out</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="offline_saved_route">Offline — using saved route from %1$s</string>
+    <string name="off_route">Off route — return to the highlighted street</string>
+    <string name="route_complete">Route complete</string>
+    <string name="then_label">Then</string>
+    <string name="on_street">On %1$s</string>
+    <string name="blade_down">BLADE DOWN</string>
+    <string name="blade_up">BLADE UP</string>
+    <string name="blade_auto">Follows the route</string>
+    <string name="blade_manual">Manual until next turn</string>
+    <string name="percent_complete">%1$d%%</string>
+    <string name="time_left">%1$s left</string>
+    <string name="progress_detail">%1$s to go · step %2$d of %3$d</string>
+    <string name="action_previous">Previous</string>
+    <string name="action_next">Next</string>
+    <string name="action_recenter">Recenter</string>
+    <string name="action_overview">Overview</string>
+    <string name="action_voice_on">Voice on</string>
+    <string name="action_voice_off">Voice off</string>
+    <string name="action_reload">Reload</string>
+    <string name="action_more">More</string>
+    <string name="voice_unavailable">Voice prompts need a text-to-speech engine on this tablet</string>
+
+    <!-- Offline map -->
+    <string name="offline_map_save">Save map</string>
+    <string name="offline_map_saving">Saving %1$d%%</string>
+    <string name="offline_map_saved">Map saved</string>
+    <string name="offline_map_retry">Retry map</string>
+    <string name="offline_map_failed">Offline map failed: %1$s</string>
+    <string name="offline_map_too_large">The map area is too large to save offline</string>
+
+    <!-- GPS and uploads -->
+    <string name="gps_not_recording">Not recording</string>
+    <string name="gps_waiting">Waiting for GPS</string>
+    <string name="gps_ok">GPS</string>
+    <string name="gps_accuracy">GPS ±%1$d m</string>
+    <string name="gps_off">Location is off — turn it on in quick settings</string>
+    <string name="upload_all_sent">All points sent</string>
+    <plurals name="upload_queued">
+        <item quantity="one">%d point to send</item>
+        <item quantity="other">%d points to send</item>
+    </plurals>
+    <plurals name="upload_offline">
+        <item quantity="one">Offline — %d point saved on the tablet</item>
+        <item quantity="other">Offline — %d points saved on the tablet</item>
+    </plurals>
+
+    <!-- Permissions -->
+    <string name="location_permission_title">Location needed</string>
+    <string name="location_permission_needed">Plowmap records where the truck plowed so residents can see their street is done. Allow location to start recording.</string>
+    <string name="action_allow">Allow</string>
+    <string name="action_open_settings">Open settings</string>
+
+    <!-- Sign-out -->
+    <string name="sign_out_title">Sign out of %1$s?</string>
+    <string name="sign_out_message">GPS recording stops. Points not sent yet stay on this tablet and are sent after the next sign-in.</string>
+</resources>

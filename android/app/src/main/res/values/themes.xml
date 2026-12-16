@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Compose draws everything; the window theme only sets the colour shown while starting. -->
+    <style name="Theme.Plowmap" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/plowmap_night</item>
+        <item name="android:colorBackground">@color/plowmap_night</item>
+    </style>
+</resources>

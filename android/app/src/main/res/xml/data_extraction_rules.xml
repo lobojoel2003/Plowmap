@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The session token and the GPS queue belong to this tablet: never back them up or move them. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="sharedpref" path="plowmap_session.xml" />
+        <exclude domain="file" path="." />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="plowmap_session.xml" />
+        <exclude domain="file" path="." />
+    </device-transfer>
+</data-extraction-rules>

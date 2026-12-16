@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lint>
+    <!-- Dependency and SDK versions are pinned on purpose and upgraded deliberately. -->
+    <issue id="GradleDependency" severity="ignore" />
+    <issue id="NewerVersionAvailable" severity="ignore" />
+    <issue id="AndroidGradlePluginVersion" severity="ignore" />
+    <issue id="OldTargetApi" severity="ignore" />
+    <!-- Lint checks bundled in third-party AARs built against older lint APIs. -->
+    <issue id="ObsoleteLintCustomCheck" severity="ignore" />
+</lint>

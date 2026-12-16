@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Backups are off (allowBackup="false"); these rules also cover older adb backup tooling. -->
+<full-backup-content>
+    <exclude domain="sharedpref" path="plowmap_session.xml" />
+    <exclude domain="file" path="." />
+</full-backup-content>

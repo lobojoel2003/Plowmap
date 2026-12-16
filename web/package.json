@@ -1,0 +1,63 @@
+{
+	"name": "plowmap-web",
+	"version": "1.0.0",
+	"description": "Plowmap web app: snowplow route planner, driver API and public plowed-streets map",
+	"private": true,
+	"license": "AGPL-3.0-only",
+	"author": "Joel Stain Lobo",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/lobojoel2003/Plowmap.git",
+		"directory": "web"
+	},
+	"type": "module",
+	"engines": {
+		"node": ">=22"
+	},
+	"imports": {
+		"#lib": "./src/lib/index.js",
+		"#lib/*": "./src/lib/*"
+	},
+	"scripts": {
+		"dev": "vite dev",
+		"build": "vite build",
+		"preview": "vite preview",
+		"start": "node build",
+		"prepare": "svelte-kit sync || echo ''",
+		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
+		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
+		"lint": "prettier --check . && eslint .",
+		"format": "prettier --write .",
+		"test:unit": "vitest --project unit",
+		"test": "vitest run --project unit",
+		"test:integration": "vitest run --project integration",
+		"migrate": "node scripts/migrate.js",
+		"demo:seed": "node scripts/demo.js seed",
+		"demo:simulate": "node scripts/demo.js simulate"
+	},
+	"dependencies": {
+		"maplibre-gl": "^6.22.0",
+		"postgres": "^4.3.0"
+	},
+	"devDependencies": {
+		"@eslint/js": "^10.0.1",
+		"@maplibre/maplibre-gl-style-spec": "^27.4.0",
+		"@sveltejs/adapter-node": "^6.0.7",
+		"@sveltejs/kit": "^3.2.0",
+		"@sveltejs/vite-plugin-svelte": "^7.3.1",
+		"@types/geojson": "^7946.0.16",
+		"@types/node": "^22",
+		"eslint": "^10.15.0",
+		"eslint-config-prettier": "^10.1.8",
+		"eslint-plugin-svelte": "^3.24.1",
+		"globals": "^17.14.0",
+		"prettier": "^3.10.1",
+		"prettier-plugin-svelte": "^4.1.1",
+		"svelte": "^5.57.3",
+		"svelte-check": "^4.7.8",
+		"typescript": "^6.0.3",
+		"typescript-eslint": "^8.72.2",
+		"vite": "^8.3.8",
+		"vitest": "^5.1.0"
+	}
+}

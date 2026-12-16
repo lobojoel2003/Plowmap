@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Plowmap mark: a snowflake over a plow blade, inside the adaptive icon safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:pathData="M54,28 L54,60 M40.14,36 L67.86,52 M40.14,52 L67.86,36"
+        android:strokeWidth="3.6"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M49,29 L54,34 L59,29 M49,59 L54,54 L59,59 M64.49,32.17 L62.66,39 L69.49,40.83 M69.49,47.17 L62.66,49 L64.49,55.83 M43.51,55.83 L45.34,49 L38.51,47.17 M38.51,40.83 L45.34,39 L43.51,32.17"
+        android:strokeWidth="3"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M31,68 Q54,61 77,68 L75,77 Q54,71 33,77 Z" />
+</vector>

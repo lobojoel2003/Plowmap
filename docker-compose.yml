@@ -1,0 +1,52 @@
+# Plowmap: everything a town needs on one small server.
+#
+#   cp .env.example .env      # set ADMIN_PASSWORD and POSTGRES_PASSWORD
+#   docker compose up -d
+#   open http://localhost:3000/admin
+#
+# Uses the published images; add `--build` to build from this checkout instead.
+
+name: plowmap
+
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: plowmap
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-plowmap}
+      POSTGRES_DB: plowmap
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U plowmap -d plowmap']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  solver:
+    image: ghcr.io/lobojoel2003/plowmap-solver:${PLOWMAP_VERSION:-latest}
+    build: ./solver
+    restart: unless-stopped
+    environment:
+      PLOWMAP_MAX_TIME_LIMIT_S: ${PLOWMAP_MAX_TIME_LIMIT_S:-300}
+
+  web:
+    image: ghcr.io/lobojoel2003/plowmap-web:${PLOWMAP_VERSION:-latest}
+    build: ./web
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      solver:
+        condition: service_started
+    environment:
+      DATABASE_URL: postgres://plowmap:${POSTGRES_PASSWORD:-plowmap}@db:5432/plowmap
+      SOLVER_URL: http://solver:8000
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in .env}
+      ORIGIN: ${PLOWMAP_ORIGIN:-http://localhost:3000}
+    ports:
+      - '${PLOWMAP_PORT:-3000}:3000'
+
+volumes:
+  pgdata:
