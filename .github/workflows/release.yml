@@ -201,7 +201,7 @@ jobs:
             echo "::notice::No ANDROID_KEYSTORE_BASE64 secret: the release APK is signed with the debug key."
           fi
       - name: Test and build
-        run: ./gradlew --no-daemon --stacktrace :core:test :app:testReleaseUnitTest :app:assembleRelease
+        run: ./gradlew --no-daemon --stacktrace :core:test :app:testDebugUnitTest :app:assembleRelease
       - name: Name the APK
         run: |
           mkdir -p dist
