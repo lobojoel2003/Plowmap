@@ -60,11 +60,13 @@ build, and CI adds its run number as the build number.
 
 1. `python scripts/version.py bump minor` (or `patch`, `major`, or `set 1.4.0`)
 2. Move the *Unreleased* notes in `CHANGELOG.md` under the new version.
-3. Commit, then tag: `git tag -a v1.4.0 -m "Plowmap 1.4.0" && git push origin v1.4.0`
+3. Commit and merge to `main`.
 
-The release workflow checks that the tag matches every version number, builds the wheel,
-the web bundle, the Android APK and multi-arch container images, and publishes a GitHub
-release with checksums.
+When CI passes on `main` and `VERSION` names a version without a tag, the release workflow
+tags the commit `v1.4.0`. It checks that every version number matches and that the
+changelog has notes, builds the wheel, the web bundle, the Android APK and multi-arch
+container images, and publishes a GitHub release with checksums. Pushing the tag yourself
+(`git tag -a v1.4.0 -m "Plowmap 1.4.0" && git push origin v1.4.0`) does the same.
 
 ## Style
 

@@ -1,51 +1,82 @@
 name: Release
 
+# Releases are cut from VERSION:
+#   * when CI passes on main and VERSION names a version that has no tag yet, this workflow
+#     tags that commit v<VERSION> and publishes the release (continuous delivery);
+#   * pushing a tag v<VERSION> yourself, or running the workflow by hand, does the same.
 on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
   push:
     tags: ['v*.*.*']
   workflow_dispatch:
-    inputs:
-      tag:
-        description: Existing tag to build and publish (e.g. v1.0.0)
-        required: true
 
 permissions:
   contents: read
 
 concurrency:
-  group: release-${{ github.event.inputs.tag || github.ref_name }}
+  group: release
   cancel-in-progress: false
 
 env:
-  TAG: ${{ github.event.inputs.tag || github.ref_name }}
   BUILD_NUMBER: ${{ github.run_number }}
-  GIT_SHA: ${{ github.sha }}
 
 jobs:
   prepare:
-    name: Check version and notes
+    name: Decide, tag and check
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     outputs:
-      version: ${{ steps.v.outputs.version }}
-      prerelease: ${{ steps.v.outputs.prerelease }}
+      release: ${{ steps.decide.outputs.release }}
+      tag: ${{ steps.decide.outputs.tag }}
+      sha: ${{ steps.decide.outputs.sha }}
+      version: ${{ steps.decide.outputs.version }}
+      prerelease: ${{ steps.decide.outputs.prerelease }}
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: ${{ env.TAG }}
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          fetch-depth: 0
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
-      - name: Tag matches every version number
-        run: python scripts/version.py check --tag "$TAG"
-      - id: v
-        name: Version
+      - id: decide
+        name: Is there a new version to release?
         run: |
           version="$(cat VERSION)"
+          tag="v$version"
+          sha="$(git rev-parse HEAD)"
           echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
           if [[ "$version" == *-* ]]; then echo "prerelease=true" >> "$GITHUB_OUTPUT"; else echo "prerelease=false" >> "$GITHUB_OUTPUT"; fi
+          if [ "${{ github.event_name }}" = push ]; then
+            echo "release=true" >> "$GITHUB_OUTPUT"
+          elif git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null; then
+            echo "::notice::$tag already exists; nothing to release."
+            echo "release=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "release=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Tag matches every version number
+        if: steps.decide.outputs.release == 'true'
+        run: python scripts/version.py check --tag "${{ steps.decide.outputs.tag }}"
+      - name: Create the tag
+        if: steps.decide.outputs.release == 'true' && github.event_name != 'push'
+        run: |
+          git config user.name "$(git log -1 --format=%an)"
+          git config user.email "$(git log -1 --format=%ae)"
+          git tag -a "${{ steps.decide.outputs.tag }}" -m "Plowmap ${{ steps.decide.outputs.version }}"
+          git push origin "${{ steps.decide.outputs.tag }}"
       - name: Release notes from CHANGELOG.md
+        if: steps.decide.outputs.release == 'true'
         run: python scripts/version.py notes > release-notes.md
       - uses: actions/upload-artifact@v4
+        if: steps.decide.outputs.release == 'true'
         with:
           name: release-notes
           path: release-notes.md
@@ -53,14 +84,17 @@ jobs:
   solver:
     name: Solver wheel and sdist
     needs: prepare
+    if: needs.prepare.outputs.release == 'true'
     runs-on: ubuntu-latest
+    env:
+      GIT_SHA: ${{ needs.prepare.outputs.sha }}
     defaults:
       run:
         working-directory: solver
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: ${{ env.TAG }}
+          ref: ${{ needs.prepare.outputs.sha }}
       - uses: actions/setup-python@v6
         with:
           python-version: '3.12'
@@ -80,14 +114,17 @@ jobs:
   web:
     name: Web app bundle
     needs: prepare
+    if: needs.prepare.outputs.release == 'true'
     runs-on: ubuntu-latest
+    env:
+      GIT_SHA: ${{ needs.prepare.outputs.sha }}
     defaults:
       run:
         working-directory: web
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: ${{ env.TAG }}
+          ref: ${{ needs.prepare.outputs.sha }}
       - uses: actions/setup-node@v5
         with:
           node-version: 22
@@ -117,14 +154,17 @@ jobs:
   android:
     name: Android APK
     needs: prepare
+    if: needs.prepare.outputs.release == 'true'
     runs-on: ubuntu-latest
+    env:
+      GIT_SHA: ${{ needs.prepare.outputs.sha }}
     defaults:
       run:
         working-directory: android
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: ${{ env.TAG }}
+          ref: ${{ needs.prepare.outputs.sha }}
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -163,7 +203,10 @@ jobs:
   docker:
     name: Container image (${{ matrix.image }})
     needs: prepare
+    if: needs.prepare.outputs.release == 'true'
     runs-on: ubuntu-latest
+    env:
+      GIT_SHA: ${{ needs.prepare.outputs.sha }}
     permissions:
       contents: read
       packages: write
@@ -174,7 +217,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
-          ref: ${{ env.TAG }}
+          ref: ${{ needs.prepare.outputs.sha }}
       - id: name
         run: echo "image=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/plowmap-${{ matrix.image }}" >> "$GITHUB_OUTPUT"
       - uses: docker/setup-qemu-action@v3
@@ -189,8 +232,8 @@ jobs:
         with:
           images: ${{ steps.name.outputs.image }}
           tags: |
-            type=semver,pattern={{version}},value=${{ env.TAG }}
-            type=semver,pattern={{major}}.{{minor}},value=${{ env.TAG }}
+            type=semver,pattern={{version}},value=${{ needs.prepare.outputs.tag }}
+            type=semver,pattern={{major}}.{{minor}},value=${{ needs.prepare.outputs.tag }}
             type=raw,value=latest,enable=${{ needs.prepare.outputs.prerelease == 'false' }}
           labels: |
             org.opencontainers.image.version=${{ needs.prepare.outputs.version }}
@@ -204,14 +247,17 @@ jobs:
           build-args: |
             VERSION=${{ needs.prepare.outputs.version }}
             BUILD_NUMBER=${{ github.run_number }}
-            GIT_SHA=${{ github.sha }}
+            GIT_SHA=${{ needs.prepare.outputs.sha }}
           cache-from: type=gha,scope=release-${{ matrix.image }}
           cache-to: type=gha,mode=max,scope=release-${{ matrix.image }}
 
   publish:
     name: GitHub release
     needs: [prepare, solver, web, android, docker]
+    if: needs.prepare.outputs.release == 'true'
     runs-on: ubuntu-latest
+    env:
+      GIT_SHA: ${{ needs.prepare.outputs.sha }}
     permissions:
       contents: write
     steps:
@@ -219,6 +265,8 @@ jobs:
         with:
           path: artifacts
       - name: Collect files and checksums
+        env:
+          RELEASE_SHA: ${{ needs.prepare.outputs.sha }}
         run: |
           mkdir dist
           find artifacts -type f \( -name '*.whl' -o -name '*.tar.gz' -o -name '*.apk' \) -exec cp {} dist/ \;
@@ -245,11 +293,12 @@ jobs:
             echo "docker pull ghcr.io/$owner/plowmap-solver:$version"
             echo '```'
             echo
-            echo "Build ${{ github.run_number }} · commit ${GITHUB_SHA::12}"
+            echo "Build ${{ github.run_number }} · commit ${RELEASE_SHA::12}"
           } > body.md
       - uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ env.TAG }}
+          tag_name: ${{ needs.prepare.outputs.tag }}
+          target_commitish: ${{ needs.prepare.outputs.sha }}
           name: Plowmap ${{ needs.prepare.outputs.version }}
           body_path: body.md
           prerelease: ${{ needs.prepare.outputs.prerelease == 'true' }}

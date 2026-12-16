@@ -213,10 +213,11 @@ scans the Python and TypeScript code.
   show up in the planner header (`v1.0.0 (build 42)`), at `/health`, on the driver sign-in
   screen and in container labels. Android's `versionCode` is derived from the version
   (`1.2.3` becomes `10203`).
-- Pushing a tag `vX.Y.Z` runs the release workflow. It checks that the tag matches every
-  version number and that [CHANGELOG.md](CHANGELOG.md) has notes for it. Then it builds the
-  solver wheel and sdist, the web bundle, the Android APK and multi-arch container images,
-  and publishes a GitHub release with SHA-256 checksums.
+- Releases are continuous: when CI passes on `main` and `VERSION` names a version that has
+  no tag yet, the release workflow tags the commit `vX.Y.Z`. It checks every version number
+  and that [CHANGELOG.md](CHANGELOG.md) has notes, then builds the solver wheel and sdist,
+  the web bundle, the Android APK and multi-arch container images, and publishes a GitHub
+  release with SHA-256 checksums. Pushing a `vX.Y.Z` tag by hand does the same.
 
 ## License
 
