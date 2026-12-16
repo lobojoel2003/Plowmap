@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1.7
 # Plowmap web app: SvelteKit (adapter-node) + PostGIS.
 
-FROM node:22-alpine AS build
+FROM node:25-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --no-audit --no-fund
@@ -11,7 +11,7 @@ ARG GIT_SHA=unknown
 ENV BUILD_NUMBER=${BUILD_NUMBER} GIT_SHA=${GIT_SHA}
 RUN npm run build && npm prune --omit=dev --no-audit --no-fund
 
-FROM node:22-alpine
+FROM node:25-alpine
 ARG VERSION=dev
 ARG GIT_SHA=unknown
 LABEL org.opencontainers.image.title="plowmap-web" \
