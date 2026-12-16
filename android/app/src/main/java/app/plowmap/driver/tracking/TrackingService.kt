@@ -182,10 +182,17 @@ class TrackingService : Service() {
         }
     }
 
+    // Removing listeners needs no permission at runtime, but lint cannot know that the
+    // permission may have been revoked meanwhile, so the calls are guarded anyway.
+    @SuppressLint("MissingPermission")
     private fun stopLocationUpdates() {
         if (!listening) return
-        LocationManagerCompat.removeUpdates(locationManager, gpsListener)
-        LocationManagerCompat.removeUpdates(locationManager, networkListener)
+        try {
+            LocationManagerCompat.removeUpdates(locationManager, gpsListener)
+            LocationManagerCompat.removeUpdates(locationManager, networkListener)
+        } catch (e: SecurityException) {
+            Log.w(TAG, "Could not remove location listeners", e)
+        }
         listening = false
     }
 
